@@ -12,23 +12,23 @@ test("keeps separate Evergreen and SKN drafts across switching and reload", asyn
   await drawer.getByLabel("Customer name").fill("Test Customer");
   await drawer.getByLabel("Quantity").first().fill("10");
   await drawer.getByLabel("Rate (₹)").first().fill("100");
-  await drawer.getByRole("button", { name: "Use SKN receipt template" }).click();
+  await drawer.getByRole("combobox", { name: "Receipt template" }).selectOption("skn");
   await drawer.getByLabel("Receipt number").fill("E2E-SKN");
   await drawer.getByLabel("Amount (₹)", { exact: true }).fill("595");
-  await drawer.getByRole("button", { name: "Use Evergreen receipt template" }).click();
+  await drawer.getByRole("combobox", { name: "Receipt template" }).selectOption("evergreen");
   await expect(drawer.getByLabel("Customer name")).toHaveValue("Test Customer");
   await page.waitForTimeout(500);
   await page.reload();
   await page.getByRole("button", { name: "Open receipt controls" }).click();
   const restoredDrawer = page.getByRole("complementary", { name: "Receipt controls" });
   await expect(restoredDrawer.getByLabel("Customer name")).toHaveValue("Test Customer");
-  await restoredDrawer.getByRole("button", { name: "Use SKN receipt template" }).click();
+  await restoredDrawer.getByRole("combobox", { name: "Receipt template" }).selectOption("skn");
   await expect(restoredDrawer.getByLabel("Receipt number")).toHaveValue("E2E-SKN");
 });
 
 test("saves an SKN receipt into shared history and requires a revision note", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Use SKN receipt template" }).click();
+  await page.getByRole("combobox", { name: "Receipt template" }).selectOption("skn");
   await page.getByRole("button", { name: "Open receipt controls" }).click();
   const drawer = page.getByRole("complementary", { name: "Receipt controls" });
   await drawer.getByLabel("Receipt number").fill("E2E-8326");
@@ -62,7 +62,7 @@ test("recovers the app shell without network after first load", async ({ page, c
 
 test("AN template persists separately, saves and exports a PDF", async ({ page }, testInfo) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Use AN Filling Station receipt template" }).click();
+  await page.getByRole("combobox", { name: "Receipt template" }).selectOption("an");
   await expect(page.getByLabel("AN Filling Station live receipt preview")).toBeVisible();
   await page.getByRole("button", { name: "Open receipt controls" }).click();
   let drawer = page.getByRole("complementary", { name: "Receipt controls" });
@@ -74,9 +74,9 @@ test("AN template persists separately, saves and exports a PDF", async ({ page }
   await drawer.getByLabel("Particulars").fill("Diesel");
   await drawer.getByLabel("Quantity", { exact: true }).fill("10.5");
   await drawer.getByLabel("Rate (₹)").fill("90.25");
-  await drawer.getByRole("button", { name: "Use Evergreen receipt template" }).click();
+  await drawer.getByRole("combobox", { name: "Receipt template" }).selectOption("evergreen");
   await expect(drawer.getByLabel("Receipt number")).toHaveValue("");
-  await drawer.getByRole("button", { name: "Use AN Filling Station receipt template" }).click();
+  await drawer.getByRole("combobox", { name: "Receipt template" }).selectOption("an");
   await expect(drawer.getByLabel("Receipt number")).toHaveValue("TEST-AN");
   await page.waitForTimeout(500);
   await page.reload();

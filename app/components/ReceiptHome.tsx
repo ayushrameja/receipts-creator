@@ -126,20 +126,18 @@ function TemplateSwitcher({
   className?: string;
 }) {
   return (
-    <div className={`template-switcher ${className}`.trim()} aria-label="Receipt template">
+    <select
+      className={`template-switcher ${className}`.trim()}
+      aria-label="Receipt template"
+      value={activeTemplateId}
+      onChange={(event) => onChange(event.target.value as ReceiptTemplateId)}
+    >
       {RECEIPT_TEMPLATE_IDS.map((templateId) => (
-        <button
-          key={templateId}
-          type="button"
-          className={activeTemplateId === templateId ? "active" : ""}
-          onClick={() => onChange(templateId)}
-          aria-pressed={activeTemplateId === templateId}
-          aria-label={`Use ${RECEIPT_TEMPLATES[templateId].label} receipt template`}
-        >
-          {RECEIPT_TEMPLATES[templateId].label}
-        </button>
+        <option key={templateId} value={templateId}>
+          {templateId === "an" ? "AN Station" : RECEIPT_TEMPLATES[templateId].label}
+        </option>
       ))}
-    </div>
+    </select>
   );
 }
 
