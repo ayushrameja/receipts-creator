@@ -258,7 +258,7 @@ h1, h2, p { margin-top: 0; }
   flex: 0 0 auto;
   height: 40px;
   display: grid;
-  grid-template-columns: repeat(2, minmax(66px, 1fr));
+  grid-template-columns: 1fr .7fr 1.6fr;
   gap: 3px;
   padding: 3px;
   border: 1px solid #cfd7d1;
@@ -267,7 +267,7 @@ h1, h2, p { margin-top: 0; }
 }
 .template-switcher button { border: 0; border-radius: 7px; background: transparent; color: var(--muted); font-size: 11px; font-weight: 900; cursor: pointer; }
 .template-switcher button.active { background: white; color: var(--green-900); box-shadow: 0 2px 7px rgba(0,0,0,.09); }
-.template-switcher button:last-child.active { color: #77345b; }
+.template-switcher button:nth-child(2).active { color: #77345b; }
 .stage-toolbar {
   position: sticky;
   z-index: 25;

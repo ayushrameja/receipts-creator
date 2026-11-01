@@ -1,7 +1,8 @@
-const CACHE_NAME = "receipts-v3";
+const CACHE_NAME = "receipts-v4";
 const APP_SHELL = [
   "/manifest.webmanifest",
   "/favicon.svg",
+  "/an-jio-bp.png",
   "/og.svg",
   "/Bharat%20Petroleum%20Logo.svg",
   "/SKN%20Natural%20Gas%20Logo.png",

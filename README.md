@@ -1,8 +1,9 @@
 # Receipts
 
-An installable, offline-first receipt book for two templates:
+An installable, offline-first receipt book for three templates:
 
 - **Evergreen** filling station cash or credit memos.
+- **AN Filling Station** Jio BP cash memos with editable customer, vehicle, and product rows.
 - **SKN** natural gas retail invoices recreated as clean vector artwork.
 
 Each template keeps its own autosaved working draft. Completed receipts can be saved into shared, searchable on-device history, revised with an audit note, and exported or shared as PDFs.
@@ -26,7 +27,7 @@ pnpm build
 pnpm test:e2e
 ```
 
-The app intentionally has no server database or account system. Receipts are stored in IndexedDB in the current browser. Use **Settings -> Download backup** regularly to keep a portable JSON copy. Version 2 backups contain both receipt templates, and version 1 Evergreen backups remain importable.
+The app intentionally has no server database or account system. Receipts are stored in IndexedDB in the current browser. Use **Settings -> Download backup** regularly to keep a portable JSON copy. Version 2 backups contain all receipt templates, and version 1 Evergreen backups remain importable.
 
 ## Deploy on Vercel
 

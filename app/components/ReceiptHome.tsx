@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type {
+  AnReceiptDraft,
   BusinessProfile,
   EvergreenReceiptDraft,
   LineItem,
@@ -82,6 +83,7 @@ type BeforeInstallPromptEvent = Event & {
 interface DraftMap {
   evergreen: EvergreenReceiptDraft;
   skn: SknReceiptDraft;
+  an: AnReceiptDraft;
 }
 
 type EditingMap = Partial<Record<ReceiptTemplateId, string>>;
@@ -141,12 +143,12 @@ function TemplateSwitcher({
   );
 }
 
-function EvergreenForm({
+function FuelMemoForm({
   draft,
   onChange,
 }: {
-  draft: EvergreenReceiptDraft;
-  onChange: (draft: EvergreenReceiptDraft) => void;
+  draft: EvergreenReceiptDraft | AnReceiptDraft;
+  onChange: (draft: EvergreenReceiptDraft | AnReceiptDraft) => void;
 }) {
   function update<K extends keyof EvergreenReceiptDraft>(key: K, value: EvergreenReceiptDraft[K]) {
     onChange({ ...draft, [key]: value });
@@ -166,7 +168,7 @@ function EvergreenForm({
         <div className="form-grid">
           <Field label="Receipt number"><input value={draft.receiptNumber} onChange={(event) => update("receiptNumber", event.target.value)} placeholder="Required to save" /></Field>
           <Field label="Date"><input type="date" value={draft.date} onChange={(event) => update("date", event.target.value)} /></Field>
-          <Field label="Memo type"><div className="segmented"><button className={draft.paymentMode === "cash" ? "active" : ""} onClick={() => update("paymentMode", "cash")} type="button">Cash</button><button className={draft.paymentMode === "credit" ? "active" : ""} onClick={() => update("paymentMode", "credit")} type="button">Credit</button></div></Field>
+          {draft.templateId === "evergreen" && <Field label="Memo type"><div className="segmented"><button className={draft.paymentMode === "cash" ? "active" : ""} onClick={() => update("paymentMode", "cash")} type="button">Cash</button><button className={draft.paymentMode === "credit" ? "active" : ""} onClick={() => update("paymentMode", "credit")} type="button">Credit</button></div></Field>}
           <Field label="Customer name"><input value={draft.customerName} onChange={(event) => update("customerName", event.target.value)} placeholder="Optional" /></Field>
           <Field label="Vehicle number" wide><input value={draft.vehicleNumber} onChange={(event) => update("vehicleNumber", event.target.value.toUpperCase())} placeholder="Optional" /></Field>
         </div>
@@ -233,7 +235,7 @@ function historyDescription(receipt: Receipt) {
   if (receipt.templateId === "skn") {
     return `${receipt.vehicleNumber || "No vehicle"} · CNG`;
   }
-  return receipt.customerName || receipt.vehicleNumber || "Unnamed Evergreen receipt";
+  return receipt.customerName || receipt.vehicleNumber || `Unnamed ${RECEIPT_TEMPLATES[receipt.templateId].label} receipt`;
 }
 
 export default function ReceiptHome() {
@@ -246,6 +248,7 @@ export default function ReceiptHome() {
   const [drafts, setDrafts] = useState<DraftMap>({
     evergreen: createEmptyDraft("evergreen"),
     skn: createEmptyDraft("skn"),
+    an: createEmptyDraft("an"),
   });
   const [editingIds, setEditingIds] = useState<EditingMap>({});
   const [hydrated, setHydrated] = useState(false);
@@ -271,8 +274,9 @@ export default function ReceiptHome() {
       loadReceipts(),
       loadDraft("evergreen"),
       loadDraft("skn"),
+      loadDraft("an"),
       loadActiveTemplate(),
-    ]).then(([storedProfile, storedReceipts, evergreenDraft, sknDraft, storedTemplate]) => {
+    ]).then(([storedProfile, storedReceipts, evergreenDraft, sknDraft, anDraft, storedTemplate]) => {
       if (!active) return;
       setProfile(storedProfile);
       setProfileForm(structuredClone(storedProfile));
@@ -282,12 +286,14 @@ export default function ReceiptHome() {
           evergreenDraft?.value.templateId === "evergreen"
             ? evergreenDraft.value
             : createEmptyDraft("evergreen"),
+        an: anDraft?.value.templateId === "an" ? anDraft.value : createEmptyDraft("an"),
         skn:
           sknDraft?.value.templateId === "skn" ? sknDraft.value : createEmptyDraft("skn"),
       });
       setEditingIds({
         evergreen: evergreenDraft?.editingId,
         skn: sknDraft?.editingId,
+        an: anDraft?.editingId,
       });
       setActiveTemplateId(storedTemplate);
       setHydrated(true);
@@ -313,6 +319,7 @@ export default function ReceiptHome() {
       void Promise.all([
         saveDraft(drafts.evergreen, editingIds.evergreen),
         saveDraft(drafts.skn, editingIds.skn),
+        saveDraft(drafts.an, editingIds.an),
       ]);
     }, 350);
     return () => window.clearTimeout(timer);
@@ -361,6 +368,8 @@ export default function ReceiptHome() {
   function setActiveDraft(nextDraft: ReceiptDraft) {
     if (nextDraft.templateId === "evergreen") {
       setDrafts((current) => ({ ...current, evergreen: nextDraft }));
+    } else if (nextDraft.templateId === "an") {
+      setDrafts((current) => ({ ...current, an: nextDraft }));
     } else {
       setDrafts((current) => ({ ...current, skn: nextDraft }));
     }
@@ -383,6 +392,8 @@ export default function ReceiptHome() {
     const nextDraft = getReceiptTemplate(templateId).createDraft();
     if (nextDraft.templateId === "evergreen") {
       setDrafts((current) => ({ ...current, evergreen: nextDraft }));
+    } else if (nextDraft.templateId === "an") {
+      setDrafts((current) => ({ ...current, an: nextDraft }));
     } else {
       setDrafts((current) => ({ ...current, skn: nextDraft }));
     }
@@ -401,6 +412,8 @@ export default function ReceiptHome() {
     const draft = draftFromReceipt(receipt);
     if (draft.templateId === "evergreen") {
       setDrafts((current) => ({ ...current, evergreen: draft }));
+    } else if (draft.templateId === "an") {
+      setDrafts((current) => ({ ...current, an: draft }));
     } else {
       setDrafts((current) => ({ ...current, skn: draft }));
     }
@@ -416,6 +429,8 @@ export default function ReceiptHome() {
     const copy = { ...draftFromReceipt(receipt), receiptNumber: "", date: "" } as ReceiptDraft;
     if (copy.templateId === "evergreen") {
       setDrafts((current) => ({ ...current, evergreen: copy }));
+    } else if (copy.templateId === "an") {
+      setDrafts((current) => ({ ...current, an: copy }));
     } else {
       setDrafts((current) => ({ ...current, skn: copy }));
     }
@@ -552,7 +567,7 @@ export default function ReceiptHome() {
       setProfile(backup.profile);
       setProfileForm(structuredClone(backup.profile));
       await refreshReceipts();
-      setDrafts({ evergreen: createEmptyDraft("evergreen"), skn: createEmptyDraft("skn") });
+      setDrafts({ evergreen: createEmptyDraft("evergreen"), skn: createEmptyDraft("skn"), an: createEmptyDraft("an") });
       setEditingIds({});
       setActiveTemplateId("evergreen");
       setDrawerView("edit");
@@ -622,8 +637,8 @@ export default function ReceiptHome() {
               {drawerView === "edit" && (
                 <section className="drawer-section">
                   <div className="drawer-title"><div><span className="eyebrow">{editingReceipt ? "Saved receipt" : "Autosaved draft"}</span><h1>{editingReceipt ? `Edit ${activeTemplate.label} ${editingReceipt.receiptNumber}` : `${activeTemplate.label} receipt`}</h1><p>{activeTemplate.description}. The preview updates as you type.</p></div><button className="button ghost small" onClick={startNew}><Plus size={16} /> New blank</button></div>
-                  {activeDraft.templateId === "evergreen" ? (
-                    <EvergreenForm draft={activeDraft} onChange={setActiveDraft} />
+                  {activeDraft.templateId !== "skn" ? (
+                    <FuelMemoForm draft={activeDraft} onChange={setActiveDraft} />
                   ) : (
                     <SknForm draft={activeDraft} onChange={setActiveDraft} />
                   )}
@@ -644,7 +659,7 @@ export default function ReceiptHome() {
 
               {drawerView === "settings" && (
                 <section className="drawer-section settings-drawer">
-                  <div className="drawer-title"><div><span className="eyebrow">Evergreen template</span><h1>Settings</h1><p>SKN’s printed business details stay fixed to its vector template.</p></div></div>
+                  <div className="drawer-title"><div><span className="eyebrow">Evergreen template</span><h1>Settings</h1><p>SKN and AN Filling Station use fixed printed business details.</p></div></div>
                   <div className="settings-card">
                     <div className="form-grid">
                       <Field label="Business name" wide><input value={profileForm.businessName} onChange={(event) => setProfileForm({ ...profileForm, businessName: event.target.value })} /></Field>
@@ -667,7 +682,7 @@ export default function ReceiptHome() {
                     )}</div><div><strong>Evergreen logo</strong><p>PNG, JPEG, or SVG up to 1.5 MB.</p><div className="inline-actions"><label className="button secondary small"><Upload size={16} /> Upload<input type="file" accept="image/png,image/jpeg,image/svg+xml" hidden onChange={(event) => void handleLogo(event.target.files?.[0])} /></label>{profileForm.logoDataUrl && <button className="button ghost small" onClick={() => setProfileForm({ ...profileForm, logoDataUrl: undefined })}>Use default</button>}</div></div></div>
                     <button className="button primary" onClick={() => void saveBusinessProfile()}>Save Evergreen settings</button>
                   </div>
-                  <div className="data-card"><div className="data-icon"><ShieldCheck size={23} /></div><h2>Device backup</h2><p>Both templates stay in this browser. Keep a backup before clearing browser data.</p><button className="button secondary full" onClick={() => void backupAll()}><Download size={17} /> Download backup</button><button className="button ghost full" onClick={() => restoreInput.current?.click()}><RotateCcw size={17} /> Restore backup</button><input ref={restoreInput} type="file" accept="application/json" hidden onChange={(event) => void restoreAll(event.target.files?.[0])} /></div>
+                  <div className="data-card"><div className="data-icon"><ShieldCheck size={23} /></div><h2>Device backup</h2><p>All templates stay in this browser. Keep a backup before clearing browser data.</p><button className="button secondary full" onClick={() => void backupAll()}><Download size={17} /> Download backup</button><button className="button ghost full" onClick={() => restoreInput.current?.click()}><RotateCcw size={17} /> Restore backup</button><input ref={restoreInput} type="file" accept="application/json" hidden onChange={(event) => void restoreAll(event.target.files?.[0])} /></div>
                 </section>
               )}
             </div>

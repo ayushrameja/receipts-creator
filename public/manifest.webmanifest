@@ -1,7 +1,7 @@
 {
   "name": "Receipts",
   "short_name": "Receipts",
-  "description": "Create and manage Evergreen and SKN receipts offline.",
+  "description": "Create and manage Evergreen, SKN, and AN Filling Station receipts offline.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

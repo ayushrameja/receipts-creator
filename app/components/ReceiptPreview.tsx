@@ -8,6 +8,7 @@ import {
   BHARAT_PETROLEUM_LOGO_URL,
   SKN_NATURAL_GAS_LOGO_URL,
 } from "../lib/publicAssets";
+import { AnReceiptSvg } from "./AnReceiptSvg";
 import ekOnkarSymbol from "../assets/ek-onkar.png";
 
 const EVERGREEN_WIDTH = 1050;
@@ -264,6 +265,7 @@ function SknReceiptSvg({
 }
 
 export function ReceiptSvg({ receipt, svgRef }: { receipt: Receipt; svgRef?: Ref<SVGSVGElement> }) {
+  if (receipt.templateId === "an") return <AnReceiptSvg receipt={receipt} svgRef={svgRef} />;
   return receipt.templateId === "skn" ? (
     <SknReceiptSvg receipt={receipt} svgRef={svgRef} />
   ) : (
@@ -287,7 +289,7 @@ export function ReceiptPreview({ receipt }: { receipt: Receipt }) {
     <div
       className="receipt-paper"
       data-template={receipt.templateId}
-      aria-label={`${receipt.templateId === "skn" ? "SKN" : "Evergreen"} live receipt preview`}
+      aria-label={`${getReceiptTemplate(receipt.templateId).label} live receipt preview`}
       style={style}
     >
       <ReceiptSvg receipt={receipt} />

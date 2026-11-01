@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type {
   AppBackup,
+  AnReceiptDraft,
   BusinessProfile,
   EvergreenReceiptDraft,
   EvergreenReceiptSnapshot,
@@ -67,11 +68,24 @@ export function createEmptySknDraft(): SknReceiptDraft {
   };
 }
 
+export function createEmptyAnDraft(): AnReceiptDraft {
+  return {
+    templateId: "an",
+    receiptNumber: "",
+    date: "",
+    customerName: "",
+    vehicleNumber: "",
+    items: [createLineItem("")],
+  };
+}
+
+export function createEmptyDraft(templateId: "an"): AnReceiptDraft;
 export function createEmptyDraft(): EvergreenReceiptDraft;
 export function createEmptyDraft(templateId: "evergreen"): EvergreenReceiptDraft;
 export function createEmptyDraft(templateId: "skn"): SknReceiptDraft;
 export function createEmptyDraft(templateId?: ReceiptTemplateId): ReceiptDraft;
 export function createEmptyDraft(templateId: ReceiptTemplateId = "evergreen") {
+  if (templateId === "an") return createEmptyAnDraft();
   return templateId === "skn" ? createEmptySknDraft() : createEmptyEvergreenDraft();
 }
 
@@ -95,7 +109,7 @@ export function calculateTotal(items: LineItem[]) {
 }
 
 export function calculateDraftTotal(draft: ReceiptDraft) {
-  if (draft.templateId === "evergreen") return calculateTotal(draft.items);
+  if (draft.templateId !== "skn") return calculateTotal(draft.items);
   return roundMoney(parseMoney(draft.total || draft.amount));
 }
 
@@ -148,6 +162,16 @@ export function draftFromReceipt(receipt: Receipt): ReceiptDraft {
       quantity: receipt.quantity,
       amount: receipt.amount,
       total: receipt.total,
+    };
+  }
+  if (receipt.templateId === "an") {
+    return {
+      templateId: "an",
+      receiptNumber: receipt.receiptNumber,
+      date: receipt.date,
+      customerName: receipt.customerName,
+      vehicleNumber: receipt.vehicleNumber,
+      items: structuredClone(receipt.items),
     };
   }
   return {
@@ -224,7 +248,7 @@ export function createPreviewReceipt(
     updatedAt: now,
     revisions: existing?.revisions ?? [],
   };
-  if (draft.templateId === "skn") return { ...structuredClone(draft), ...metadata };
+  if (draft.templateId !== "evergreen") return { ...structuredClone(draft), ...metadata };
   return {
     ...structuredClone(draft),
     ...metadata,
@@ -288,7 +312,16 @@ const evergreenSnapshotSchema = z.object({
 });
 
 const sknSnapshotSchema = z.object({ ...sknFields, ...metadataFields });
-const snapshotSchema = z.discriminatedUnion("templateId", [evergreenSnapshotSchema, sknSnapshotSchema]);
+const anSnapshotSchema = z.object({
+  templateId: z.literal("an"),
+  receiptNumber: z.string(),
+  date: z.string(),
+  customerName: z.string(),
+  vehicleNumber: z.string(),
+  items: z.array(lineItemSchema),
+  ...metadataFields,
+});
+const snapshotSchema = z.discriminatedUnion("templateId", [evergreenSnapshotSchema, sknSnapshotSchema, anSnapshotSchema]);
 
 const revisionSchema = z.object({
   id: z.string(),
@@ -300,6 +333,7 @@ const revisionSchema = z.object({
 const receiptSchema = z.discriminatedUnion("templateId", [
   evergreenSnapshotSchema.extend({ revisions: z.array(revisionSchema) }),
   sknSnapshotSchema.extend({ revisions: z.array(revisionSchema) }),
+  anSnapshotSchema.extend({ revisions: z.array(revisionSchema) }),
 ]);
 
 const backupV2Schema = z.object({
@@ -377,6 +411,9 @@ export const backupSchema: z.ZodType<AppBackup> = z.union([backupV2Schema, backu
 
 export function normalizeStoredDraft(input: unknown): ReceiptDraft {
   const draft = (input ?? {}) as Record<string, unknown>;
+  if (draft.templateId === "an") {
+    return { ...createEmptyAnDraft(), ...(draft as Partial<AnReceiptDraft>), templateId: "an" };
+  }
   if (draft.templateId === "skn") {
     return {
       ...createEmptySknDraft(),
@@ -398,7 +435,7 @@ export function normalizeStoredReceipt(input: unknown): Receipt {
     totalValue?: number;
     revisions?: Array<Record<string, unknown> & { previous?: unknown }>;
   };
-  if (receipt.templateId === "skn" || receipt.templateId === "evergreen") {
+  if (receipt.templateId === "skn" || receipt.templateId === "evergreen" || receipt.templateId === "an") {
     return receipt as unknown as Receipt;
   }
   const revisions = (receipt.revisions ?? []).map((revision) => ({
@@ -420,9 +457,9 @@ export function matchesReceipt(receipt: Receipt, query: string) {
   const normalized = query.trim().toLocaleLowerCase();
   if (!normalized) return true;
   const values =
-    receipt.templateId === "evergreen"
+    receipt.templateId !== "skn"
       ? [
-          "evergreen",
+          receipt.templateId === "an" ? "an filling station jio bp" : "evergreen",
           receipt.receiptNumber,
           receipt.customerName,
           receipt.vehicleNumber,

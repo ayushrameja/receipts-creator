@@ -1,4 +1,4 @@
-export type ReceiptTemplateId = "evergreen" | "skn";
+export type ReceiptTemplateId = "evergreen" | "skn" | "an";
 
 export type PaymentMode = "cash" | "credit";
 
@@ -43,7 +43,11 @@ export interface SknReceiptDraft {
   total: string;
 }
 
-export type ReceiptDraft = EvergreenReceiptDraft | SknReceiptDraft;
+export interface AnReceiptDraft extends Omit<EvergreenReceiptDraft, "templateId" | "paymentMode"> {
+  templateId: "an";
+}
+
+export type ReceiptDraft = EvergreenReceiptDraft | SknReceiptDraft | AnReceiptDraft;
 
 interface ReceiptMetadata {
   id: string;
@@ -59,7 +63,9 @@ export type EvergreenReceiptSnapshot = EvergreenReceiptDraft &
 
 export type SknReceiptSnapshot = SknReceiptDraft & ReceiptMetadata;
 
-export type ReceiptSnapshot = EvergreenReceiptSnapshot | SknReceiptSnapshot;
+export type AnReceiptSnapshot = AnReceiptDraft & ReceiptMetadata;
+
+export type ReceiptSnapshot = EvergreenReceiptSnapshot | SknReceiptSnapshot | AnReceiptSnapshot;
 
 export interface ReceiptRevision {
   id: string;
